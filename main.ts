@@ -1,18 +1,40 @@
-// Boost X entry program (Node 22, standard library only).
-// Validates POSTS.json and writes output/POSTS.json. No network.
-// Run: node main.ts
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
 
-const root = process.cwd();
-const data = JSON.parse(readFileSync(join(root, 'POSTS.json'), 'utf8')) as { posts: string[] };
-if (!Array.isArray(data.posts)) throw new Error('POSTS.json must have a posts array');
-if (data.posts.length > 4) throw new Error('At most 4 posts');
-for (const url of data.posts) {
-  if (!/^https:\/\/(x\.com|twitter\.com)\/[^/]+\/status\/\d+$/.test(url)) {
-    throw new Error('Bad post URL: ' + url);
+const postsPath = join(process.cwd(), "POSTS.json");
+const postsData = JSON.parse(readFileSync(postsPath, "utf8"));
+const postUrls = [];
+
+function collectPostUrls(value) {
+  if (typeof value === "string") {
+    if (/^https?:\/\/(?:www\.)?(?:x|twitter)\.com\//i.test(value)) {
+      postUrls.push(value);
+    }
+    return;
+  }
+
+  if (Array.isArray(value)) {
+    value.forEach(collectPostUrls);
+    return;
+  }
+
+  if (value && typeof value === "object") {
+    Object.values(value).forEach(collectPostUrls);
   }
 }
-mkdirSync(join(root, 'output'), { recursive: true });
-writeFileSync(join(root, 'output', 'POSTS.json'), JSON.stringify(data, null, 2) + '\n');
-console.log('OK: ' + data.posts.length + ' post(s) in POSTS.json');
+
+collectPostUrls(postsData);
+
+if (postUrls.length !== 4) {
+  throw new Error("POSTS.json must contain exactly 4 post URLs.");
+}
+
+const invalidPostUrl = postUrls.find(
+  (postUrl) => !postUrl.startsWith("https://x.com/"),
+);
+
+if (invalidPostUrl) {
+  throw new Error(`Post URL must start with https://x.com/: ${invalidPostUrl}`);
+}
+
+console.log("OK: 4 post(s) in POSTS.json");
