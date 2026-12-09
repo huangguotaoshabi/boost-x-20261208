@@ -1,7 +1,7 @@
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
-const postsPath = join(process.cwd(), "POSTS.json");
+const postsPath = join(__dirname, "POSTS.json");
 const postsData = JSON.parse(readFileSync(postsPath, "utf8"));
 const postUrls = [];
 
